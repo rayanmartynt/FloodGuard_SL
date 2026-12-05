@@ -1,0 +1,9 @@
+node_modules
+.next
+frontend/.next
+out
+.env*
+!.env.example
+arduino/arduino_secrets.h
+*.tsbuildinfo
+npm-debug.log*
