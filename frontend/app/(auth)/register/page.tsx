@@ -10,7 +10,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     <form action="/auth/register" method="post">
       <label className="field">Full name<input name="full_name" autoComplete="name" required maxLength={120} /></label>
       <label className="field">Email address<input name="email" type="email" autoComplete="email" required /></label>
-      <label className="field">Password<input name="password" type="password" autoComplete="new-password" minLength={12} required /></label>
+      <label className="field">Password (at least 8 characters)<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
       <button className="button-primary" style={{ width: "100%" }} type="submit">Register</button>
     </form><p><Link href="/login">Return to sign in</Link></p>
   </section></main>;

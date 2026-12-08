@@ -107,6 +107,7 @@ An Arduino UNO R4 WiFi sketch and a secrets-file template are in [`arduino/`](./
 ## Authentication and permissions
 
 - Supabase email/password Auth; new users are viewer-only by default.
+- Registration and password changes require at least 8 characters. Configure Supabase Auth's password policy to allow 8-character passwords as well; stricter provider settings still apply.
 - Database RLS controls station, reading, alert, profile, and notification access.
 - Only administrators may create stations and register devices through the server APIs.
 - Monitoring officers and administrators may acknowledge alerts. The action is recorded in the alert row.
