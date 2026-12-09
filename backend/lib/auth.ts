@@ -1,5 +1,5 @@
 import type { User } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "./supabase/server";
 
 export type UserRole = "administrator" | "monitoring_officer" | "viewer";
 
