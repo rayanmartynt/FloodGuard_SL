@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function AdminDeviceStatus({ id, active }: { id: string; active: boolean }) {
+export function AdminDeviceStatus({ id, deviceName, active }: { id: string; deviceName: string; active: boolean }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [secret, setSecret] = useState("");
@@ -48,10 +48,28 @@ export function AdminDeviceStatus({ id, active }: { id: string; active: boolean 
     }
   }
 
+  async function deleteDevice() {
+    if (!window.confirm(`Delete "${deviceName}" from the device list? Its API key will stop working. Existing readings and alerts will be kept.`)) return;
+    setPending(true);
+    setMessage("");
+    setSecret("");
+    try {
+      const response = await fetch(`/api/admin/devices/${id}`, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) setMessage(result.error || "Unable to delete device.");
+      else router.refresh();
+    } catch {
+      setMessage("Network error: the result is unknown. Refresh the device list to check.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   return <div style={{ minWidth: 180 }}>
-    <div style={{ display: "flex", gap: 5 }}>
+    <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
       <button className="button-primary" disabled={pending} onClick={() => void setActive(!active)}>{active ? "Disable" : "Activate"}</button>
       <button className="button-primary" disabled={pending} onClick={() => void rotateKey()}>Rotate key</button>
+      <button className="button-primary" disabled={pending} onClick={() => void deleteDevice()}>Delete</button>
     </div>
     {message && <div role="status" className="muted" style={{ fontSize: 10, marginTop: 4 }}>{message}</div>}
     {secret && <div className="callout" style={{ overflowWrap: "anywhere", padding: 6 }}>{secret}</div>}

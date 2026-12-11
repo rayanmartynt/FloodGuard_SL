@@ -29,7 +29,7 @@ To connect the app to Supabase:
 4. Open the Supabase SQL editor and run `backend/supabase/migrations/202612050001_initial_schema.sql` in a new project before adding data. Configure Supabase Auth's site URL and redirect allowlist for `http://localhost:3000` and `http://localhost:3000/auth/callback`.
 5. Restart the Next.js development server after saving environment values. Open the dashboard, select **Sign in**, and register or sign in.
 
-The migration creates database objects and is intended for a fresh project; review existing database objects before applying it to an existing project. No Supabase connection is possible until the project URL, API keys, and database schema are configured.
+The initial migration creates database objects and is intended for a fresh project; review existing database objects before applying it to an existing project. Apply subsequent migrations in `backend/supabase/migrations/` in order, including `202612110001_archive_devices.sql` for device deletion. No Supabase connection is possible until the project URL, API keys, and database schema are configured.
 
 For Vercel offline-device alert scheduling, set a high-entropy `CRON_SECRET`. The configured cron route runs every five minutes, marks stale stations offline, and creates in-app alerts for devices without a heartbeat for five minutes. The endpoint rejects requests without the matching bearer token.
 
@@ -81,6 +81,8 @@ Content-Type: application/json
 ```
 
 The device API secret is returned **once**. Copy it directly into a secure Arduino secrets header; do not save it in source control or expose it in frontend code. The database stores only its SHA-256 hash.
+
+Administrators can use **Delete** on the Device Management page to archive a device. This removes it from the device list and stops its API key from working, while retaining the device identifier, readings, and alerts for historical records. The archived identifier remains reserved and cannot be registered again.
 
 ## Arduino endpoints
 

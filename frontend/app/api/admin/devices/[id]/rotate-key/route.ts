@@ -17,7 +17,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const apiKey = randomBytes(32).toString("base64url");
   const apiKeyHash = createHash("sha256").update(apiKey).digest("hex");
   const { data, error } = await admin.from("iot_devices").update({ api_key_hash: apiKeyHash })
-    .eq("id", id).select("device_id").maybeSingle();
+    .eq("id", id).is("archived_at", null).select("device_id").maybeSingle();
   if (error || !data) {
     if (error) console.error("Device key rotation failed", error.message);
     return NextResponse.json({ error: "Unable to rotate device key." }, { status: error ? 503 : 404 });
