@@ -14,3 +14,14 @@ export function formatMeasurement(value: number | null | undefined, unit: string
     ? `${value.toFixed(1)} ${unit}`
     : "—";
 }
+
+export function getSierraLeoneGreeting(date: Date) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Freetown",
+    hour: "numeric",
+    hourCycle: "h23",
+  }).format(date));
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}

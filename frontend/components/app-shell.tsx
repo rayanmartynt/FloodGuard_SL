@@ -57,7 +57,7 @@ export function AppShell({
             <Icon size={17} strokeWidth={1.8} />{label}
           </Link>
         ))}
-        <div className="side-bottom"><div className="connection-pill"><span className="dot" />Verified field data only</div></div>
+        <div className="side-bottom"><div className="connection-pill"><span className="dot" />Database-backed monitoring</div></div>
       </aside>
       <div className="main-area">
         <header className="topbar">

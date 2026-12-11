@@ -2,7 +2,7 @@ import { RadioTower } from "lucide-react";
 
 export function EmptyState({
   title = "No live sensor data available",
-  message = "Connect a registered FLOODGUARD SL monitoring device to begin receiving readings. No sample or simulated measurements are shown in this environment.",
+  message = "No sensor readings are available. Connect a registered FLOODGUARD SL monitoring device to begin receiving readings.",
 }: {
   title?: string;
   message?: string;

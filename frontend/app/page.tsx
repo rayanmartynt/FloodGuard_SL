@@ -2,6 +2,7 @@ import { Activity, AlertTriangle, Droplets, Radio, ShieldCheck, Waves } from "lu
 import { AppShell } from "@/components/app-shell";
 import { EmptyState } from "@/components/empty-state";
 import { HistoryChart } from "@/components/history-chart";
+import { DashboardGreeting } from "@/components/dashboard-greeting";
 import { formatDate, formatMeasurement } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth";
 import Link from "next/link";
@@ -74,7 +75,7 @@ export default async function DashboardPage() {
   return (
     <AppShell role={role} name={user?.user_metadata?.full_name} activePath="/" authenticated={Boolean(user)}>
       <div className="page-heading">
-        <div><div className="eyebrow">Operational overview</div><h1>Good morning</h1><p>Flood risk and drainage status across registered monitoring locations.</p></div>
+        <div><div className="eyebrow">Operational overview</div><DashboardGreeting /><p>Flood risk and drainage status across registered monitoring locations.</p></div>
         <span className="status-tag"><span className={`dot ${user && !queryError ? "green" : ""}`} /> {user ? queryError ? "Data unavailable" : `${alertCount} active alerts` : "Read-only preview"}</span>
       </div>
       {!supabase && <div className="callout" role="status" style={{ marginBottom: 18 }}>Supabase is not configured. Add your project settings to frontend\.env.local and restart the app. See the project README for setup instructions.</div>}
@@ -91,7 +92,7 @@ export default async function DashboardPage() {
 
       <div className="grid-main">
         <section className="panel">
-          <div className="panel-header"><div><div className="panel-title">Live water-level monitoring</div><div className="panel-subtitle">Latest verified sensor measurements</div></div><span className="status-tag"><span className="dot" /> {user ? "Awaiting live connection" : "Sign in to connect"}</span></div>
+          <div className="panel-header"><div><div className="panel-title">Water-level monitoring</div><div className="panel-subtitle">Latest readings stored in the database; check timestamps and station status for freshness.</div></div></div>
           {queryError ? <EmptyState title="Unable to load monitoring data" message="Check the database connection and Supabase policies, then refresh. No values are substituted for missing sensor data." /> : stations.some((station) => station.latest_reading) ? (
             <div className="table-wrap"><table><thead><tr><th>Station</th><th>Water depth</th><th>Risk</th><th>Last updated</th></tr></thead><tbody>
               {stations.map((station) => {
@@ -104,9 +105,9 @@ export default async function DashboardPage() {
             const latestStation = [...stations].filter((station) => station.latest_reading)
               .sort((a, b) => Date.parse(b.latest_reading!.recorded_at) - Date.parse(a.latest_reading!.recorded_at))[0];
             const latest = latestStation?.latest_reading;
-            return latestStation && latest ? <div className="current-reading">
+            return !queryError && latestStation && latest ? <div className="current-reading">
               <div className="water-meter"><div className="water-level" style={{ height: `${Math.min(100, Math.max(0, (Number(latest.water_depth_cm) / latestStation.reference_height_cm) * 100))}%` }} /><span className="water-meter-value">{formatMeasurement(latest.water_depth_cm, "cm")}</span></div>
-              <div><div className="panel-title">{latestStation.station_name}</div><div className="panel-subtitle">Most recent verified station reading</div><div className="sensor-grid">
+              <div><div className="panel-title">{latestStation.station_name}</div><div className="panel-subtitle">Most recent stored station reading · {latestStation.status}</div><div className="sensor-grid">
                 <div className="sensor-item"><div className="sensor-label">Ultrasonic distance</div><div className="sensor-value">{formatMeasurement(latest.distance_cm, "cm")}</div></div>
                 <div className="sensor-item"><div className="sensor-label">Water contact</div><div className="sensor-value">{latest.water_contact ? "Detected" : "Not detected"}</div></div>
                 <div className="sensor-item"><div className="sensor-label">Last update</div><div className="sensor-value" style={{ fontSize: 11 }}>{formatDate(latest.recorded_at)}</div></div>
@@ -130,7 +131,7 @@ export default async function DashboardPage() {
 
       <div className="lower-grid">
         <section className="panel">
-          <div className="panel-header"><div><div className="panel-title">Water depth · last 24 hours</div><div className="panel-subtitle">Historical verified readings only</div></div><Activity size={17} color="#8494a4" /></div>
+          <div className="panel-header"><div><div className="panel-title">Water depth · last 24 hours</div><div className="panel-subtitle">Readings stored in the database</div></div><Activity size={17} color="#8494a4" /></div>
           {queryError ? <EmptyState title="Unable to load measurement history" message="Check the database connection and permissions." /> : chartReadings.length ? <HistoryChart data={chartReadings} /> : <EmptyState title="No measurement history" message="Historical charts will appear when registered hardware reports sensor measurements." />}
         </section>
         <section className="panel">
