@@ -113,6 +113,7 @@ export function AdminDeviceForm({ stations }: { stations: StationOption[] }) {
         <label className="field">Monitoring station<select name="station_id" required defaultValue=""><option value="" disabled>Select a station</option>{stations.map((station) => <option value={station.id} key={station.id}>{station.station_name}</option>)}</select></label>
         <label className="field">Firmware version<input name="firmware_version" maxLength={80} /></label>
       </div>
+      <p className="muted" style={{ fontSize: 11 }}>Reusing a deleted device ID restores that device and its history with the details above and a new API key. The old key will not work.</p>
       <button className="button-primary" disabled={pending}>{pending ? "Registering…" : "Register device"}</button>
     </>}
     {message && <p role="status" className="muted">{message}</p>}

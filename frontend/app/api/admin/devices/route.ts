@@ -26,16 +26,28 @@ export async function POST(request: Request) {
 
   const apiKey = randomBytes(32).toString("base64url");
   const apiKeyHash = createHash("sha256").update(apiKey).digest("hex");
-  const { data, error } = await admin.from("iot_devices").insert({
-    ...parsed.data,
-    api_key_hash: apiKeyHash,
-    hardware_type: "Arduino UNO R4 WiFi",
-  }).select("id,device_id,device_name").single();
+  const { data, error } = await admin.rpc("register_iot_device", {
+    p_device_id: parsed.data.device_id,
+    p_device_name: parsed.data.device_name,
+    p_station_id: parsed.data.station_id,
+    p_firmware_version: parsed.data.firmware_version ?? null,
+    p_api_key_hash: apiKeyHash,
+    p_user_id: user.id,
+  });
   if (error) {
     console.error("Device registration failed", error.message);
-    return NextResponse.json({ error: "Unable to register device. Check the station and device ID." }, { status: 503 });
+    if (error.code === "23505") return NextResponse.json({ error: "This device ID is already registered. Use a different ID or manage the existing device." }, { status: 409 });
+    if (error.code === "23503") return NextResponse.json({ error: "Monitoring station not found. Refresh the page and select an existing station." }, { status: 400 });
+    if (error.code === "42501") return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
+    if (error.code === "PGRST202") return NextResponse.json({ error: "Device registration requires a database update. Run migration 202612110002_restore_device_registration.sql in the Supabase SQL Editor." }, { status: 503 });
+    return NextResponse.json({ error: "Unable to register device. Please try again or contact an administrator." }, { status: 503 });
   }
-  const { error: auditError } = await admin.from("audit_logs").insert({ user_id: user.id, action: "device.create", description: `Registered IoT device ${data.device_id}.` });
-  if (auditError) console.error("Device creation audit insert failed", auditError.message);
-  return NextResponse.json({ device: data, api_key: apiKey, warning: "Copy this key now; it cannot be retrieved again." }, { status: 201 });
+  return NextResponse.json({
+    device: data.device,
+    restored: data.restored,
+    api_key: apiKey,
+    warning: data.restored
+      ? "Device restored with its existing history. The old key is invalid. Copy this new key now; it cannot be retrieved again."
+      : "Copy this key now; it cannot be retrieved again.",
+  }, { status: data.restored ? 200 : 201 });
 }

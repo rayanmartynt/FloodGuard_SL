@@ -29,7 +29,7 @@ To connect the app to Supabase:
 4. Open the Supabase SQL editor and run `backend/supabase/migrations/202612050001_initial_schema.sql` in a new project before adding data. Configure Supabase Auth's site URL and redirect allowlist for `http://localhost:3000` and `http://localhost:3000/auth/callback`.
 5. Restart the Next.js development server after saving environment values. Open the dashboard, select **Sign in**, and register or sign in.
 
-The initial migration creates database objects and is intended for a fresh project; review existing database objects before applying it to an existing project. Apply subsequent migrations in `backend/supabase/migrations/` in order, including `202612110001_archive_devices.sql` for device deletion. No Supabase connection is possible until the project URL, API keys, and database schema are configured.
+The initial migration creates database objects and is intended for a fresh project; review existing database objects before applying it to an existing project. Apply subsequent migrations in `backend/supabase/migrations/` in order, including `202612110001_archive_devices.sql` for device deletion and `202612110002_restore_device_registration.sql` for registration and restoration of archived devices. Run each new migration once in the Supabase SQL Editor before using the updated application. No Supabase connection is possible until the project URL, API keys, and database schema are configured.
 
 For Vercel offline-device alert scheduling, set a high-entropy `CRON_SECRET`. The configured cron route runs every five minutes, marks stale stations offline, and creates in-app alerts for devices without a heartbeat for five minutes. The endpoint rejects requests without the matching bearer token.
 
@@ -82,7 +82,7 @@ Content-Type: application/json
 
 The device API secret is returned **once**. Copy it directly into a secure Arduino secrets header; do not save it in source control or expose it in frontend code. The database stores only its SHA-256 hash.
 
-Administrators can use **Delete** on the Device Management page to archive a device. This removes it from the device list and stops its API key from working, while retaining the device identifier, readings, and alerts for historical records. The archived identifier remains reserved and cannot be registered again.
+Administrators can use **Delete** on the Device Management page to archive a device. This removes it from the device list and stops its API key from working, while retaining the device identifier, readings, and alerts for historical records. Registering the same device ID restores the existing device, retaining its UUID and history rather than creating a separate device. Restoration applies the submitted name, station, and firmware version, generates a new API key, and clears the previous connection status until a new heartbeat or reading arrives. Historical readings and alerts keep their original station associations. Update the Arduino with the new key; the old key remains invalid. IDs belonging to devices that have not been deleted (including disabled devices) cannot be registered again.
 
 ## Arduino endpoints
 
@@ -103,6 +103,8 @@ Administrators can use **Delete** on the Device Management page to archive a dev
 The values above only illustrate the payload shape. Do not use them as readings. The server calculates depth as `reference_height_cm - distance_cm`; if the optional `water_depth_cm` is included, it must agree within 2.5 cm. Measurements outside the station's configured range are rejected. The ingestion function stores readings, updates station risk, creates transition alerts and in-app notifications, and publishes database changes to Supabase Realtime.
 
 `POST /api/iot/heartbeat` uses `device_id`, `api_key`, `firmware_version` and `sensor_status`. A device is considered offline by the database view after five minutes without a heartbeat/reading. The rate limiter allows at most 60 requests per minute per source IP hash.
+
+The Arduino sends sensor health (`online`, `degraded`, or `failed`) separately from its local flood-alarm state (`NORMAL`, `WARNING`, `CRITICAL`, or `SENSOR_ERROR`). Water-strip depth estimates control the local alarm only; uploads omit the optional `water_depth_cm` so the server calculates flood depth from ultrasonic distance and the station's configured reference height. Invalid ultrasonic measurements are not uploaded, but heartbeats continue to report sensor health. Set and field-calibrate the dashboard station thresholds separately; the local alarm and dashboard use different depth measurements.
 
 An Arduino UNO R4 WiFi sketch and a secrets-file template are in [`arduino/`](./arduino/). The example reads the HC-SR04 and analog water sensor, displays local status on an I2C LCD, drives green/yellow/red LEDs and an active buzzer driver, and posts readings/heartbeats over TLS. Install the `LiquidCrystal_I2C` Arduino library. Its pin assignments and LCD I2C address are configuration examples; verify them against the actual wiring. Calibrate the water sensor polarity/threshold and station height/flood thresholds, and keep the firmware values synchronized with station settings. The sketch intentionally fails compilation until calibrated values are supplied. Configure the TLS trust chain for the deployed host on the board before field use.
 
